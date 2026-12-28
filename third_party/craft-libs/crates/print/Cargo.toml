@@ -72,6 +72,7 @@ craft-jpeg = { workspace = true }
 # 300 dpi raster limit by default; the rendering options can override those defaults.
 # `GdiPdfPrinter` (winprint.rs#36) prints a PDF as bitmaps on a GDI printer DC and follows the
 # job to its final status in the spooler.
+winprint = { path = "../../../winprint.rs", default-features = false }
 # GetDefaultPrinter (MIT).
 winsafe = { version = "0.0.29", default-features = false, features = ["winspool"] }
 # The job file's private folder.

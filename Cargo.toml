@@ -159,6 +159,7 @@ egui_glow = { path = "third_party/egui/crates/egui_glow" }
 egui_extras = { path = "third_party/egui/crates/egui_extras" }
 egui_kittest = { path = "third_party/egui/crates/egui_kittest" }
 eframe = { path = "third_party/egui/crates/eframe" }
+winit = { path = "third_party/winit" }
 # craft-pdf calls into craft-libs' vendored hayro crates (vendor/), which craft-libs selects
 # with its own [patch.crates-io]; a dependency's patches do not apply here, so repeat them.
 # Same revision as every other craft-libs crate.
