@@ -65,7 +65,7 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
         let mut roots: Vec<PathBuf> = ["/usr/bin/gridcraft", "/usr/local/bin/gridcraft", "/opt/gridcraft"].into_iter().map(PathBuf::from).collect();
         // The stable Flatpak keeps its data in its own per-app folder.
         if let Some(home) = non_empty_abs(&env, "HOME") {
-            roots.push(home.join(".var/app/ai.storyteller.gridcraft"));
+            roots.push(home.join(".var/app/sankasi-spreadsheet"));
         }
         roots
     }
@@ -75,8 +75,8 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
         let mut roots = vec![PathBuf::from("/Applications/GridCraft.app")];
         if let Some(home) = non_empty_abs(&env, "HOME") {
             let library = home.join("Library");
-            roots.push(library.join("Preferences/ai.storyteller.gridcraft.plist"));
-            roots.push(library.join("Saved Application State/ai.storyteller.gridcraft.savedState"));
+            roots.push(library.join("Preferences/sankasi-spreadsheet.plist"));
+            roots.push(library.join("Saved Application State/sankasi-spreadsheet.savedState"));
             roots.push(home.join("Applications/GridCraft.app"));
         }
         roots
@@ -235,12 +235,12 @@ mod tests {
             assert!(roots.contains(&PathBuf::from("/usr/bin/gridcraft")));
             assert!(roots.contains(&PathBuf::from("/usr/local/bin/gridcraft")));
             assert!(roots.contains(&PathBuf::from("/opt/gridcraft")));
-            assert!(roots.contains(&home.join(".var/app/ai.storyteller.gridcraft")));
+            assert!(roots.contains(&home.join(".var/app/sankasi-spreadsheet")));
         }
         #[cfg(target_os = "macos")]
         {
-            assert!(roots.contains(&home.join("Library/Preferences/ai.storyteller.gridcraft.plist")));
-            assert!(roots.contains(&home.join("Library/Saved Application State/ai.storyteller.gridcraft.savedState")));
+            assert!(roots.contains(&home.join("Library/Preferences/sankasi-spreadsheet.plist")));
+            assert!(roots.contains(&home.join("Library/Saved Application State/sankasi-spreadsheet.savedState")));
             assert!(roots.contains(&home.join("Applications/GridCraft.app")));
             assert!(roots.contains(&PathBuf::from("/Applications/GridCraft.app")));
         }

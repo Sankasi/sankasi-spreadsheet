@@ -23,7 +23,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.gridcraft
+APP_ID=sankasi-spreadsheet
 
 SKIP_BUILD=0
 FORMATS="appimage deb rpm tar"
@@ -101,7 +101,7 @@ install -Dm644 "$WORK/cli-docs/_gridcraft-cli" "$STAGE/usr/share/zsh/site-functi
 install -Dm644 "$WORK/cli-docs/gridcraft-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/gridcraft-cli.fish"
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.gridcraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=sankasi-spreadsheet.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi

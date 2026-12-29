@@ -16,7 +16,7 @@ maintainer: ${GRIDCRAFT_MAINTAINER}
 vendor: Learning Machines LLC
 homepage: https://getartcraft.com/apps/gridcraft
 license: MIT OR Apache-2.0
-description: |-
+description: Spreadsheet by Sankasi (based on gridcraft by the ArtCraft Team)
   Open-source, native spreadsheet that works the way Excel users expect.
   Opens and saves .xlsx workbooks and CSV/TSV files; hundreds of worksheet
   functions; formatting, sorting, filtering and charts.
