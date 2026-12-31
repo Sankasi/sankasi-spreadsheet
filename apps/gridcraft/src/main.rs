@@ -781,6 +781,19 @@ fn on_sankasi() -> bool {
     };
     #[cfg(target_os = "windows")]
     let retry_options = options.clone();
+    // Linux: first start tries Vulkan and OpenGL (eframe's default); a failed start retries
+    // OpenGL alone, so a broken Vulkan driver leaves a drawn window instead of none.
+    #[cfg(target_os = "linux")]
+    let backend_override = eframe::wgpu::Backends::from_env();
+    #[cfg(target_os = "linux")]
+    let (options, first_backends) = {
+        let mut options = options;
+        let backends = backend_override.unwrap_or(eframe::wgpu::Backends::VULKAN | eframe::wgpu::Backends::GL);
+        graphics::configure_backends(&mut options, backends);
+        (options, backends)
+    };
+    #[cfg(target_os = "linux")]
+    let retry_options = options.clone();
     // Registered before the event loop starts, so it catches the Finder event that launched us as
     // well as later ones. Lives until the event loop returns; the app creator only borrows it.
     #[cfg(target_os = "macos")]
@@ -825,10 +838,10 @@ fn on_sankasi() -> bool {
     let result = run(options);
     // A graphics error before the app existed: start once more with the other backend (eframe
     // reuses its event loop for the second run). Errors after that, or from winit, are returned.
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     let result = if let Err(eframe::Error::Wgpu(e)) = &result
         && let Some(app) = pending.take()
-        && let Some(backends) = graphics::fallback_backends(backend_override, first_backends)
+        && let Some(backends) = graphics::retry_backends(backend_override, first_backends)
     {
         log::error!("graphics: the renderer didn't start on {first_backends:?} ({e}); trying {backends:?}");
         pending.set(Some(app));

@@ -90,6 +90,29 @@ pub fn fallback_backends(backend_override: Option<Backends>, first: Backends) ->
     (!rest.is_empty()).then_some(rest)
 }
 
+/// The backends for a second start after a graphics error before the first frame, per platform:
+/// Windows swaps DirectX 12 and OpenGL ([`fallback_backends`]); Linux swaps Vulkan and OpenGL,
+/// so a broken Vulkan driver leaves a drawn window instead of none. `None` when `WGPU_BACKEND`
+/// chose the backends (the user asked for exactly those).
+pub fn retry_backends(backend_override: Option<Backends>, first: Backends) -> Option<Backends> {
+    if backend_override.is_some() {
+        return None;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return fallback_backends(None, first);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        return if first.contains(Backends::VULKAN) { Some(Backends::GL) } else { Some(Backends::VULKAN) };
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        let _ = first;
+        None
+    }
+}
+
 /// The DirectX 12 shader compiler: `env_choice` (normally `Dx12Compiler::from_env()`, i.e.
 /// `WGPU_DX12_COMPILER`, for troubleshooting) or else FXC.
 ///
@@ -283,6 +306,16 @@ mod tests {
         assert_eq!(fallback_backends(None, Backends::GL), Some(Backends::DX12));
         // Both were already tried: nothing left to fall back to.
         assert_eq!(fallback_backends(None, Backends::DX12 | Backends::GL), None);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_retry_swaps_vulkan_and_gl() {
+        // The first Linux start tries Vulkan and OpenGL together; a failed start retries
+        // OpenGL alone, and an OpenGL-only start retries Vulkan.
+        assert_eq!(retry_backends(None, Backends::VULKAN | Backends::GL), Some(Backends::GL));
+        assert_eq!(retry_backends(None, Backends::GL), Some(Backends::VULKAN));
+        assert_eq!(retry_backends(Some(Backends::VULKAN | Backends::GL), Backends::VULKAN | Backends::GL), None);
     }
 
     #[test]
