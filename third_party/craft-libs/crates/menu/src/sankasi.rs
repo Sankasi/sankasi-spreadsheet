@@ -96,6 +96,27 @@ struct Sankasi {
     ctx: egui::Context,
 }
 
+/// Read a command id in either spelling: the journey writes snake_case (`file.save_as`),
+/// the app's menu rows are camelCase (`file.saveAs`). Each dot-separated segment is
+/// camelCased (`_x` becomes `X`); ids without underscores pass through unchanged.
+fn normalize_command_id(raw: &str) -> String {
+    raw.split('.').map(|segment| {
+        let mut out = String::with_capacity(segment.len());
+        let mut upper_next = false;
+        for ch in segment.chars() {
+            if ch == '_' {
+                upper_next = true;
+            } else if upper_next {
+                out.extend(ch.to_uppercase());
+                upper_next = false;
+            } else {
+                out.push(ch);
+            }
+        }
+        out
+    }).collect::<Vec<_>>().join(".")
+}
+
 impl Backend for Sankasi {
     fn sync(&mut self, bar: &MenuBar) {
         let mut targets = HashMap::new();
@@ -118,13 +139,30 @@ impl Backend for Sankasi {
         // the way the Quit row does, so the app's unsaved-changes check runs first. Consumed only on a
         // press, so a held key does not quit twice. Both Ctrl and Super count: the journey presses
         // Ctrl+Q (dirtyquit) and Super+Q (superquit), and COMMAND alone only ever matched Super.
+        // Send the close request at once, not through take_clicks: some apps poll here but only
+        // take clicks on macOS, so the Click would sit in the queue and never quit (Materials).
         if self.ctx.input_mut(|i| i.consume_key(egui::Modifiers::CTRL, egui::Key::Q) || i.consume_key(egui::Modifiers::COMMAND, egui::Key::Q)) {
-            out.push(Event::Click(Builtin::Quit.command()));
+            self.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
         }
-        while let Ok(id) = self.rx.try_recv() {
-            // A command with no menu row (e.g. ui.saveas.pick, a UI-only command the journey drives by id):
-            // run it as itself, not drop it.
-            let Some(target) = self.targets.get(&id).cloned() else {
+        while let Ok(raw) = self.rx.try_recv() {
+            // The journey writes snake_case ids (file.save_as, app.quit); the app's rows are
+            // camelCase (file.saveAs, ui.quit). Read both spellings, and say so when neither
+            // matches a row: an unknown id used to be dropped silently, so a save that never
+            // happened looked like a save that had.
+            let id = normalize_command_id(&raw);
+            // Quit by any spelling: the menu model's Quit row may be window.quit (QuitCommand),
+            // app.quit (Spreadsheet, Photo Lab) or ui.quit (Writer), and the journey sends
+            // window.quit then app.quit. All mean the same: ask the root window to close, so the
+            // app's unsaved-changes check runs first.
+            if is_quit_id(&id) || is_quit_id(&raw) {
+                self.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
+                continue;
+            }
+            let target = self.targets.get(&id).cloned().or_else(|| {
+                (id == "app.quit").then(|| self.targets.get("ui.quit").cloned()).flatten()
+            }).or_else(|| alt_spelling(&id).and_then(|alt| self.targets.get(&alt).cloned()));
+            let Some(target) = target else {
+                eprintln!("sankasi: unknown command {raw} (no menu row)");
                 out.push(Event::Click(CommandRef::new(id)));
                 continue;
             };
@@ -142,7 +180,7 @@ impl Backend for Sankasi {
                     }
                     // Quit (the row, whatever the app made of it): the root window's close request, so the app's unsaved-changes
                     // question runs and the app ends, also while a dialog window is open. Apps need no Quit code of their own.
-                    if matches!(Builtin::of(&command), Some(Builtin::Quit)) || command.id == "window.quit" {
+                    if matches!(Builtin::of(&command), Some(Builtin::Quit)) || is_quit_id(&command.id) {
                         self.ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
                         continue;
                     }
@@ -169,6 +207,49 @@ impl Drop for Sankasi {
     fn drop(&mut self) {
         // An app that ends takes its menu with it; the FIFO has no reader then and the bar's write fails quietly.
         let _ = fs::remove_file(&self.model);
+    }
+}
+
+/// The quit command ids the apps and the journey use: the menu model's Quit row may be
+/// `window.quit` (QuitCommand), `app.quit` (Spreadsheet, Photo Lab) or `ui.quit` (Writer),
+/// and the journey sends `window.quit` then `app.quit`. All mean the same: ask the root
+/// window to close, so the app's unsaved-changes check runs first.
+fn is_quit_id(id: &str) -> bool {
+    matches!(id, "window.quit" | "app.quit" | "ui.quit" | "craft-quit.quit")
+}
+
+/// The other spelling of a command id: `file.save_as` <-> `file.saveAs`. The journey sends
+/// snake_case, the apps' menu models use camelCase (and the other way round for some).
+fn alt_spelling(id: &str) -> Option<String> {
+    if id.contains('_') {
+        // snake_case -> camelCase: file.save_as -> file.saveAs
+        let mut out = String::with_capacity(id.len());
+        let mut upper_next = false;
+        for c in id.chars() {
+            if c == '_' {
+                upper_next = true;
+            } else if upper_next {
+                out.extend(c.to_uppercase());
+                upper_next = false;
+            } else {
+                out.push(c);
+            }
+        }
+        Some(out)
+    } else if id.chars().any(|c| c.is_ascii_uppercase()) {
+        // camelCase -> snake_case: file.saveAs -> file.save_as
+        let mut out = String::with_capacity(id.len() + 4);
+        for c in id.chars() {
+            if c.is_ascii_uppercase() {
+                out.push('_');
+                out.extend(c.to_lowercase());
+            } else {
+                out.push(c);
+            }
+        }
+        Some(out)
+    } else {
+        None
     }
 }
 
