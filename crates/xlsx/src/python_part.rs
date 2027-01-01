@@ -122,7 +122,7 @@ pub fn read(cx: &mut Ctx<'_>, rels: &[crate::package::Rel]) -> Result<ScriptsIn,
     }
     // Unknown children that fit are read with their script but not kept: a save writes only the code.
     if unlisted > 0 {
-        cx.warn(format!("the Python part: {unlisted} element(s) Spreadsheet does not read (unknown elements) were left out and will not be saved"));
+        cx.warn(format!("the Python part: {unlisted} element(s) GridCraft does not read (unknown elements) were left out and will not be saved"));
     }
     if over > 0 {
         cx.warn(format!("the Python part holds more than {MAX_SCRIPTS} scripts; {over} were not read"));
