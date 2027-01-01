@@ -71,13 +71,13 @@ fn store_scenarios(wb: &mut Workbook, list: &[Scenario]) {
             .map(|c| format!("\"{}\"", c.iter().collect::<String>().replace('"', "\"\"")))
             .collect::<Vec<_>>()
             .join("&"),
-        comment: "GridCraft Scenario Manager data".into(),
+        comment: "Spreadsheet Scenario Manager data".into(),
         hidden: true,
     });
 }
 
 /// A protected sheet keeps its scenarios as they are: replacing or deleting one is refused,
-/// as Excel does with "Edit scenarios" off (GridCraft scenarios are all "Prevent changes").
+/// as Excel does with "Edit scenarios" off (Spreadsheet scenarios are all "Prevent changes").
 fn check_scenario_unprotected(wb: &Workbook, sc: &Scenario) -> Result<()> {
     if wb.sheet_index(&sc.sheet).and_then(|i| wb.sheet(i)).is_some_and(|sh| sh.is_protected()) {
         return Err(EngineError::Other(crate::cmd::PROTECTED.into()));

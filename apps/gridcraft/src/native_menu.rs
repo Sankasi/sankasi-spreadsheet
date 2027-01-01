@@ -184,8 +184,7 @@ fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 ("Check for Updates…", "app.checkForUpdates", None),
                 ("Agent Control (MCP)…", "dialog:agents", None),
                 ("Contributors…", "dialog:about:Contributors", None),
-                ("Spreadsheet on GitHub", "url:https://github.com/Sankasi/sankasi-sheets", None),
-                ("Join the Sankasi community…", "url:https://github.com/Sankasi", None),
+                ("About Spreadsheet", "dialog:about", None),
             ],
         ),
     ]
@@ -410,6 +409,14 @@ mod tests {
         assert_eq!(item.1, "app.checkForUpdates");
         let mut app = super::SheetApp::new(gridcraft_engine::Session::new(), Default::default());
         assert!(app.run(item.1, serde_json::json!({})).is_ok());
+    }
+
+    #[test]
+    fn help_menu_has_no_external_links() {
+        let tree = super::tree();
+        let (_, help) = tree.iter().find(|(title, _)| *title == "Help").expect("Help menu");
+        assert!(help.iter().all(|e| !e.1.starts_with("url:")), "Help opens no link without a click: {help:?}");
+        assert!(help.iter().any(|e| e.0 == "About Spreadsheet"), "Help keeps About Spreadsheet");
     }
 
     #[test]

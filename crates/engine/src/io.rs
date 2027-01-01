@@ -16,7 +16,7 @@ pub const XLSX_FUNCTIONS: gridcraft_xlsx::FunctionInfo = gridcraft_xlsx::Functio
     is_scalar_arg: |name, i| gridcraft_functions::lookup(name).is_none_or(|s| s.is_scalar_arg(i)),
 };
 
-/// File formats GridCraft reads or writes.
+/// File formats Spreadsheet reads or writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileKind {
     Xlsx,
@@ -60,7 +60,7 @@ pub const MODIFY_PASSWORD_REQUIRED: &str = "is reserved by its author. Enter the
 /// The error for a wrong password contains this.
 pub const WRONG_PASSWORD: &str = "The password is incorrect.";
 /// The first open warning of a workbook decrypted with its password.
-pub const DECRYPTED_NOTICE: &str = "This workbook was password-protected. GridCraft saves it without the password.";
+pub const DECRYPTED_NOTICE: &str = "This workbook was password-protected. Spreadsheet saves it without the password.";
 
 /// How the open warning about Google Sheets formulas that kept their saved values begins.
 pub use gridcraft_xlsx::GOOGLE_SHEETS_ADVISORY_PREFIX;
@@ -136,7 +136,7 @@ fn decrypt_message(name: &str, e: gridcraft_xlsx::DecryptError) -> String {
     match e {
         gridcraft_xlsx::DecryptError::WrongPassword => format!("{WRONG_PASSWORD} Check that Caps Lock is off and try again."),
         gridcraft_xlsx::DecryptError::Unsupported(scheme) => {
-            format!("'{name}' uses {scheme} encryption, which GridCraft can't open yet. Remove the password in Excel and try again.")
+            format!("'{name}' uses {scheme} encryption, which Spreadsheet can't open yet. Remove the password in Excel and try again.")
         }
         gridcraft_xlsx::DecryptError::Malformed(detail) => format!("We can't open '{name}': the encrypted file is damaged ({detail})."),
     }
@@ -324,7 +324,7 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook, 
     }
     if sniffed == gridcraft_xlsx::Format::LegacyBinary {
         return Err(EngineError::Other(format!(
-            "'{name}' is a legacy binary file but not an Excel workbook (no workbook stream). GridCraft can't open it."
+            "'{name}' is a legacy binary file but not an Excel workbook (no workbook stream). Spreadsheet can't open it."
         )));
     }
     // Content wins over the extension: an ODS or XLSB package is imported as what it is,
@@ -343,7 +343,7 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook, 
     }
     // Text named `.xlsx` is read as text.
     if sniffed == gridcraft_xlsx::Format::Xlsx || (kind == Some(FileKind::Xlsx) && sniffed != gridcraft_xlsx::Format::Csv) {
-        // Google Sheets' export wrapper is read as the formula inside when GridCraft calculates it (#2871).
+        // Google Sheets' export wrapper is read as the formula inside when Spreadsheet calculates it (#2871).
         let (wb, report) = gridcraft_xlsx::read_xlsx_with(bytes, (XLSX_FUNCTIONS, &gridcraft_calc::is_known_function as &dyn Fn(&str) -> bool))
             .map_err(|e| {
                 EngineError::Other(match (&e, gridcraft_xlsx::oversized_part(bytes)) {
@@ -379,7 +379,7 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook, 
             let mut warnings = Vec::new();
             if chart_sheets_unreadable {
                 warnings.push(format!(
-                    "{name}: its chart sheets are damaged or from a newer version of GridCraft and were left out. Saving over this file removes them."
+                    "{name}: its chart sheets are damaged or from a newer version of Spreadsheet and were left out. Saving over this file removes them."
                 ));
             }
             if dropped > 0 {
@@ -450,7 +450,7 @@ fn part_too_large_message(name: &str, part: &str, size: u64) -> String {
         "To open it, save the data as CSV, which keeps only its values."
     };
     format!(
-        "We can't open '{name}': its part {part} unpacks to {size}, over GridCraft's limit of {limit} MB for one part \
+        "We can't open '{name}': its part {part} unpacks to {size}, over Spreadsheet's limit of {limit} MB for one part \
          (a guard against damaged or malicious files). {remedy}"
     )
 }

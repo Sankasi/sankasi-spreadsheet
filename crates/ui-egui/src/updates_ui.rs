@@ -138,8 +138,8 @@ mod tests {
 
     #[test]
     fn manual_update_check_links_open_through_the_host() {
-        const NOTES_URL: &str = "https://github.com/Sankasi/sankasi-sheets/releases/tag/v99.0.0";
-        const OTHER_URL: &str = "https://github.com/Sankasi/sankasi-sheets/issues";
+        const NOTES_URL: &str = "https://github.com/Sankasi/sankasi-spreadsheet/releases/tag/v99.0.0";
+        const OTHER_URL: &str = "https://github.com/Sankasi/sankasi-spreadsheet/issues";
         let releases_url = crate::UPDATE_APP.releases_url();
         let pins = std::env::temp_dir().join(format!("gridcraft-test-missing-update-pins-{}.json", std::process::id()));
         let release = Release { tag: "v99.0.0".into(), html_url: NOTES_URL.into(), ..Default::default() };

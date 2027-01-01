@@ -47,6 +47,10 @@ impl SheetApp {
         {
             self.message = Some(("Spreadsheet".into(), "The web version is always the latest release.".into()));
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.message = Some(("Spreadsheet".into(), "Updates come from the Sankasi software sources.".into()));
+        }
     }
 
     /// Starts the install helper of an update that is ready, so it installs once the process has

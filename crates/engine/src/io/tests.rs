@@ -349,6 +349,31 @@ fn new_workbook_save_keeps_default_creation_permissions() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn write_file_replaces_the_old_file_and_leaves_no_temporary() {
+    let fixture = save_fixture("replace");
+    let dest = fixture.path().join("book.xlsx");
+    write_file(dest.to_str().unwrap(), b"old contents, longer than the new ones").unwrap();
+    write_file(dest.to_str().unwrap(), b"new").unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), b"new", "the rename replaces the whole old file");
+    let leftovers: Vec<_> =
+        std::fs::read_dir(fixture.path()).unwrap().filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().contains(".sctmp")).collect();
+    assert!(leftovers.is_empty(), "no temporary file is left behind: {leftovers:?}");
+    // A save into a missing folder fails without creating anything.
+    let missing = fixture.path().join("no-such-folder").join("book.xlsx");
+    assert!(write_file(missing.to_str().unwrap(), b"new").is_err());
+    assert!(!missing.exists());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn save_bytes_refuses_an_unknown_extension_before_writing() {
+    let wb = Workbook::new();
+    let err = save_bytes(&wb, "book.cvs").unwrap_err();
+    assert!(err.to_string().contains("unknown file format"), "{err}");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(unix)]
 #[test]
 fn stale_temporary_file_does_not_block_save_or_get_removed() {
