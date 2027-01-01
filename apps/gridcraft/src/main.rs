@@ -24,7 +24,7 @@ mod apple_events;
 #[cfg(test)]
 mod build_channel;
 mod build_flavor;
-#[cfg(any(target_os = "windows", target_os = "macos", test))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux", test))]
 mod graphics;
 mod launch_profile;
 mod logging;
