@@ -272,7 +272,7 @@ fn read_shared_strings(cx: &mut Ctx<'_>, wb_rels: &[Rel]) -> Result<(), IoError>
                 }
                 if ignored > 0 {
                     cx.warn(format!(
-                        "shared strings: {ignored} element(s) GridCraft does not read (unknown elements) were left out and will not be saved"
+                        "shared strings: {ignored} element(s) Spreadsheet does not read (unknown elements) were left out and will not be saved"
                     ));
                 }
                 if cut > 0 {
